@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Athena LMS — Library Management System</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='10' fill='%234F46E5'/%3E%3Cpath d='M9 11.5C9 10.67 9.67 10 10.5 10H16.5C17.33 10 18 10.67 18 11.5V26C17.2 25.1 15.9 24.5 14.5 24.5H10.5C9.67 24.5 9 23.83 9 23V11.5Z' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M27 11.5C27 10.67 26.33 10 25.5 10H19.5C18.67 10 18 10.67 18 11.5V26C18.8 25.1 20.1 24.5 21.5 24.5H25.5C26.33 24.5 27 23.83 27 23V11.5Z' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+</head>
+<body>
+  <!-- Auth Overlay / Screen -->
+  <div id="auth-screen" class="auth-screen">
+    <div class="auth-shell">
+      <div class="auth-hero">
+        <div class="brand-mark large">
+          <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <rect width="36" height="36" rx="10" fill="url(#athenaGrad)" />
+            <path d="M9 11.5C9 10.67 9.67 10 10.5 10H16.5C17.33 10 18 10.67 18 11.5V26C17.2 25.1 15.9 24.5 14.5 24.5H10.5C9.67 24.5 9 23.83 9 23V11.5Z" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M27 11.5C27 10.67 26.33 10 25.5 10H19.5C18.67 10 18 10.67 18 11.5V26C18.8 25.1 20.1 24.5 21.5 24.5H25.5C26.33 24.5 27 23.83 27 23V11.5Z" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/>
+            <defs>
+              <linearGradient id="athenaGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#4F46E5" />
+                <stop offset="1" stop-color="#0EA5E9" />
+              </linearGradient>
+            </defs>
+          </svg>
+          <div>
+            <span class="brand-name">Athena LMS</span>
+            <span class="brand-tag">Academic &amp; Digital Circulation Platform</span>
+          </div>
+        </div>
+
+        <h1>Precision library operations, unified circulation, and instant OPAC discovery.</h1>
+        <p class="hero-copy">
+          Manage multi-copy catalogs, FIFO hold queues, automated overdue penalty ledgers, and real-time analytics from one responsive workspace.
+        </p>
+
+        <div class="demo-panel">
+          <div class="demo-panel-header">
+            <span class="pill pill-accent">Instant Sandbox</span>
+            <span>One-Click Demo Access</span>
+          </div>
+          <div class="demo-buttons">
+            <button type="button" id="demo-admin-btn" class="demo-card-btn">
+              <div class="demo-role">Admin / Librarian</div>
+              <div class="demo-creds">admin@library.edu &bull; Admin@123</div>
+              <span class="demo-cta">Enter Staff Workspace &rarr;</span>
+            </button>
+            <button type="button" id="demo-member-btn" class="demo-card-btn">
+              <div class="demo-role">Student Member</div>
+              <div class="demo-creds">student@library.edu &bull; Student@123</div>
+              <span class="demo-cta">Enter Student Portal &rarr;</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="rules-strip">
+          <div><strong>{{ rules.max_active_loans }}</strong><span>Max Active Loans</span></div>
+          <div><strong>{{ rules.loan_period_days }}d</strong><span>Loan Period</span></div>
+          <div><strong>{{ rules.currency_symbol }}{{ "%.0f"|format(rules.fine_per_day) }}/day</strong><span>Overdue Rate</span></div>
+          <div><strong>{{ rules.currency_symbol }}{{ "%.0f"|format(rules.suspension_threshold) }}</strong><span>Suspension Cap</span></div>
+        </div>
+      </div>
+
+      <div class="auth-card">
+        <div class="auth-tabs" role="tablist">
+          <button type="button" class="auth-tab active" data-auth-tab="login">Sign In</button>
+          <button type="button" class="auth-tab" data-auth-tab="register">Create Member Account</button>
+        </div>
+
+        <form id="login-form" class="auth-form">
+          <div class="field">
+            <label for="login-email">Email Address</label>
+            <input id="login-email" type="email" required placeholder="you@library.edu" autocomplete="email" />
+          </div>
+          <div class="field">
+            <label for="login-password">Password</label>
+            <input id="login-password" type="password" required placeholder="••••••••" autocomplete="current-password" />
+          </div>
+          <div id="login-error" class="form-error hidden"></div>
+          <button type="submit" class="btn btn-primary btn-block">Sign In to Athena LMS</button>
+        </form>
+
+        <form id="register-form" class="auth-form hidden">
+          <div class="field">
+            <label for="reg-name">Full Name</label>
+            <input id="reg-name" type="text" required placeholder="e.g. Priya Nair" />
+          </div>
+          <div class="field">
+            <label for="reg-email">Academic Email</label>
+            <input id="reg-email" type="email" required placeholder="priya.nair@library.edu" />
+          </div>
+          <div class="field">
+            <label for="reg-dept">Department</label>
+            <input id="reg-dept" type="text" placeholder="e.g. Computer Science" value="Computer Science" />
+          </div>
+          <div class="field">
+            <label for="reg-password">Password (min 6 chars)</label>
+            <input id="reg-password" type="password" required minlength="6" placeholder="Create a secure password" />
+          </div>
+          <div id="register-error" class="form-error hidden"></div>
+          <button type="submit" class="btn btn-primary btn-block">Register &amp; Sign In</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Application Shell -->
+  <div id="app-shell" class="app-shell hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-top">
+        <div class="brand-mark">
+          <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+            <rect width="36" height="36" rx="10" fill="url(#athenaGrad2)" />
+            <path d="M9 11.5C9 10.67 9.67 10 10.5 10H16.5C17.33 10 18 10.67 18 11.5V26C17.2 25.1 15.9 24.5 14.5 24.5H10.5C9.67 24.5 9 23.83 9 23V11.5Z" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M27 11.5C27 10.67 26.33 10 25.5 10H19.5C18.67 10 18 10.67 18 11.5V26C18.8 25.1 20.1 24.5 21.5 24.5H25.5C26.33 24.5 27 23.83 27 23V11.5Z" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/>
+            <defs>
+              <linearGradient id="athenaGrad2" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#4F46E5" />
+                <stop offset="1" stop-color="#0EA5E9" />
+              </linearGradient>
+            </defs>
+          </svg>
+          <div>
+            <span class="brand-name">Athena LMS</span>
+            <span id="sidebar-role-label" class="brand-tag">Member Portal</span>
+          </div>
+        </div>
+        <button type="button" id="mobile-close-btn" class="icon-btn mobile-only" aria-label="Close navigation">&times;</button>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Main navigation">
+        <button type="button" class="nav-item active" data-view="catalog">
+          <span class="nav-icon">&#128218;</span>
+          <span>OPAC Catalog</span>
+        </button>
+        <button type="button" class="nav-item" data-view="bookshelf">
+          <span class="nav-icon">&#128278;</span>
+          <span>My Bookshelf</span>
+          <span id="nav-ready-badge" class="nav-badge hidden">0</span>
+        </button>
+        <button type="button" class="nav-item admin-only hidden" data-view="analytics">
+          <span class="nav-icon">&#128202;</span>
+          <span>Analytics &amp; Reports</span>
+        </button>
+        <button type="button" class="nav-item admin-only hidden" data-view="circulation">
+          <span class="nav-icon">&#128260;</span>
+          <span>Circulation Desk</span>
+        </button>
+        <button type="button" class="nav-item admin-only hidden" data-view="fines">
+          <span class="nav-icon">&#128179;</span>
+          <span>Fines &amp; Members</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-card">
+          <div class="user-avatar" id="user-avatar">A</div>
+          <div class="user-meta">
+            <div id="user-name" class="user-name">User</div>
+            <div id="user-code" class="user-sub">STU-000</div>
+          </div>
+        </div>
+        <div id="user-status-banner" class="status-mini hidden"></div>
+        <button type="button" id="logout-btn" class="btn btn-ghost btn-block">Sign Out</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="mobile-menu-btn" class="icon-btn mobile-only" aria-label="Open navigation">&#9776;</button>
+          <div>
+            <h2 id="view-title">OPAC Catalog</h2>
+            <p id="view-subtitle" class="topbar-sub">Search titles, check shelf availability, and borrow or join hold queues.</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <div id="topbar-quota-pill" class="quota-pill">Loans: 0 / 3</div>
+          <div id="topbar-fine-pill" class="quota-pill">Fines: ₹0.00</div>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <!-- VIEW 1: OPAC CATALOG -->
+        <section id="view-catalog" class="view-section">
+          <div class="toolbar card">
+            <div class="search-box">
+              <input id="catalog-search" type="search" placeholder="Search by title, author, ISBN, shelf code, or publisher..." />
+            </div>
+            <div class="filter-group">
+              <select id="filter-category" aria-label="Filter by category">
+                <option value="all">All Categories</option>
+              </select>
+              <select id="filter-shelf" aria-label="Filter by shelf section">
+                <option value="all">All Shelves</option>
+              </select>
+              <select id="filter-availability" aria-label="Filter by availability">
+                <option value="all">All Statuses</option>
+                <option value="available">Available Now</option>
+                <option value="unavailable">Checked Out / Hold</option>
+              </select>
+              <select id="filter-sort" aria-label="Sort books">
+                <option value="title_asc">Title (A-Z)</option>
+                <option value="title_desc">Title (Z-A)</option>
+                <option value="newest">Newest Year</option>
+                <option value="available">Most Available</option>
+              </select>
+              <label class="checkbox-pill admin-only hidden">
+                <input type="checkbox" id="filter-archived" />
+                <span>Show Archived</span>
+              </label>
+              <button type="button" id="add-book-btn" class="btn btn-primary admin-only hidden">+ Add Book</button>
+            </div>
+          </div>
+
+          <div id="catalog-summary" class="results-meta"></div>
+          <div id="books-grid" class="books-grid"></div>
+          <div id="catalog-pagination" class="pagination-bar"></div>
+        </section>
+
+        <!-- VIEW 2: MY BOOKSHELF (MEMBER PORTAL) -->
+        <section id="view-bookshelf" class="view-section hidden">
+          <div id="member-suspension-alert" class="alert-banner alert-danger hidden"></div>
+          <div id="member-ready-alert" class="alert-banner alert-success hidden"></div>
+
+          <div class="kpi-grid kpi-grid-4" id="member-kpis"></div>
+
+          <div class="panel-grid">
+            <div class="card panel-card">
+              <div class="card-header">
+                <h3>Active Loans &amp; Due Countdowns</h3>
+                <span class="muted-label">Max 1 renewal &bull; Blocked if holds exist</span>
+              </div>
+              <div id="member-active-loans"></div>
+            </div>
+
+            <div class="card panel-card">
+              <div class="card-header">
+                <h3>Hold &amp; Reservation Queue</h3>
+                <span class="muted-label">FIFO auto-assignment on return</span>
+              </div>
+              <div id="member-holds"></div>
+            </div>
+          </div>
+
+          <div class="panel-grid">
+            <div class="card panel-card">
+              <div class="card-header">
+                <h3>Fine Ledger</h3>
+                <span class="muted-label">₹10/overdue day &bull; Cap ₹100</span>
+              </div>
+              <div id="member-fines"></div>
+            </div>
+
+            <div class="card panel-card">
+              <div class="card-header">
+                <h3>Past Borrowing History</h3>
+              </div>
+              <div id="member-history"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: ADMIN ANALYTICS & AUDIT -->
+        <section id="view-analytics" class="view-section hidden">
+          <div class="card export-bar">
+            <div>
+              <h3>Operational CSV Reports</h3>
+              <p class="muted-label">Download real-time inventory, circulation, and overdue penalty spreadsheets.</p>
+            </div>
+            <div class="export-actions">
+              <a href="/api/export/books.csv" class="btn btn-secondary" download>Export Books CSV</a>
+              <a href="/api/export/loans.csv" class="btn btn-secondary" download>Export Loans CSV</a>
+              <a href="/api/export/overdue.csv" class="btn btn-accent" download>Export Overdue Report CSV</a>
+            </div>
+          </div>
+
+          <div class="kpi-grid kpi-grid-4" id="admin-kpis"></div>
+
+          <div class="panel-grid">
+            <div class="card panel-card">
+              <div class="card-header">
+                <h3>Top Borrowed Categories</h3>
+                <span class="muted-label">All-time circulation share</span>
+              </div>
+              <div id="category-chart" class="bar-chart-wrap"></div>
+            </div>
+
+            <div class="card panel-card">
+              <div class="card-header">
+                <h3>Monthly Circulation Trend</h3>
+                <span class="muted-label">Issued vs. Returned (6 months)</span>
+              </div>
+              <div class="canvas-wrap">
+                <canvas id="circulation-canvas" height="220"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="card panel-card">
+            <div class="card-header">
+              <h3>System Activity Audit Log</h3>
+              <button type="button" id="refresh-analytics-btn" class="btn btn-ghost btn-sm">Refresh</button>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Actor</th>
+                    <th>Action</th>
+                    <th>Details</th>
+                  </tr>
+                </thead>
+                <tbody id="audit-log-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: ADMIN CIRCULATION DESK -->
+        <section id="view-circulation" class="view-section hidden">
+          <div class="card panel-card">
+            <div class="card-header">
+              <h3>Issue a Book</h3>
+              <span class="muted-label">Enforces 3-book limit, ₹100 fine cap, and hold queue priority</span>
+            </div>
+            <form id="issue-loan-form" class="inline-issue-form">
+              <div class="field">
+                <label for="issue-member-select">Select Member</label>
+                <select id="issue-member-select" required></select>
+              </div>
+              <div class="field">
+                <label for="issue-book-select">Select Book</label>
+                <select id="issue-book-select" required></select>
+              </div>
+              <div class="field">
+                <label for="issue-notes">Desk Notes (Optional)</label>
+                <input id="issue-notes" type="text" placeholder="e.g. Semester reserve copy" />
+              </div>
+              <button type="submit" class="btn btn-primary">Issue Loan (14 Days)</button>
+            </form>
+          </div>
+
+          <div class="card panel-card">
+            <div class="card-header">
+              <h3>Circulation Ledger</h3>
+              <div class="filter-inline">
+                <input id="loans-search" type="search" placeholder="Filter by member or book..." />
+                <select id="loans-status-filter">
+                  <option value="open">Active &amp; Overdue</option>
+                  <option value="overdue">Overdue Only</option>
+                  <option value="active">On-Time Active</option>
+                  <option value="returned">Returned History</option>
+                  <option value="all">All Loans</option>
+                </select>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Book</th>
+                    <th>Member</th>
+                    <th>Due Date</th>
+                    <th>Status / Fine</th>
+                    <th>Renewals</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="circulation-loans-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card panel-card">
+            <div class="card-header">
+              <h3>Active Hold Queue (FIFO)</h3>
+              <span class="muted-label">Returned copies automatically notify #1 in queue</span>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Book</th>
+                    <th>Member</th>
+                    <th>Queue Position / Status</th>
+                    <th>Requested</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-holds-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: ADMIN FINES & MEMBERS -->
+        <section id="view-fines" class="view-section hidden">
+          <div class="card panel-card">
+            <div class="card-header">
+              <h3>Fines &amp; Penalty Ledger</h3>
+              <select id="fines-status-filter">
+                <option value="all">All Fines</option>
+                <option value="unpaid">Unpaid</option>
+                <option value="partial">Partial</option>
+                <option value="paid">Paid</option>
+                <option value="waived">Waived</option>
+              </select>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Member</th>
+                    <th>Book &amp; Reason</th>
+                    <th>Total Fine</th>
+                    <th>Balance Due</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-fines-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card panel-card">
+            <div class="card-header">
+              <h3>Member Directory &amp; Standing</h3>
+              <span class="muted-label">Members with &gt; ₹100 unpaid fines are automatically suspended</span>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Member</th>
+                    <th>Code &amp; Dept</th>
+                    <th>Active Loans</th>
+                    <th>Overdue</th>
+                    <th>Unpaid Fines</th>
+                    <th>Standing</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-members-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Book Add/Edit Modal -->
+  <div id="book-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="book-modal-title">
+    <div class="modal-backdrop" data-close-modal="book-modal"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="book-modal-title">Add New Book</h3>
+        <button type="button" class="icon-btn" data-close-modal="book-modal">&times;</button>
+      </div>
+      <form id="book-form" class="modal-body">
+        <input type="hidden" id="book-id" />
+        <div class="form-grid-2">
+          <div class="field">
+            <label for="book-title">Title *</label>
+            <input id="book-title" type="text" required />
+          </div>
+          <div class="field">
+            <label for="book-author">Author *</label>
+            <input id="book-author" type="text" required />
+          </div>
+          <div class="field">
+            <label for="book-isbn">ISBN-13 *</label>
+            <input id="book-isbn" type="text" required placeholder="978-..." />
+          </div>
+          <div class="field">
+            <label for="book-category">Category *</label>
+            <input id="book-category" type="text" required placeholder="e.g. Software Engineering" />
+          </div>
+          <div class="field">
+            <label for="book-shelf">Shelf Call Number *</label>
+            <input id="book-shelf" type="text" required placeholder="e.g. SE-A110" />
+          </div>
+          <div class="field">
+            <label for="book-copies">Total Copies *</label>
+            <input id="book-copies" type="number" min="1" value="2" required />
+          </div>
+          <div class="field">
+            <label for="book-year">Publication Year</label>
+            <input id="book-year" type="number" min="1400" max="2100" placeholder="2024" />
+          </div>
+          <div class="field">
+            <label for="book-publisher">Publisher</label>
+            <input id="book-publisher" type="text" placeholder="O'Reilly Media" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="book-desc">Description</label>
+          <textarea id="book-desc" rows="3" placeholder="Concise synopsis..."></textarea>
+        </div>
+        <div id="book-form-error" class="form-error hidden"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="book-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="book-save-btn">Save Book</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Printable / Copyable ISBN & Shelf Tag Modal -->
+  <div id="tag-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="tag-modal-title">
+    <div class="modal-backdrop" data-close-modal="tag-modal"></div>
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h3 id="tag-modal-title">Shelf Call-Number &amp; ISBN Tag</h3>
+        <button type="button" class="icon-btn" data-close-modal="tag-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="printable-tag" class="shelf-tag-card">
+          <div class="tag-top">
+            <span class="tag-library">ATHENA UNIVERSITY LIBRARY</span>
+            <span id="tag-shelf" class="tag-shelf-code">SYS-A101</span>
+          </div>
+          <div id="tag-title" class="tag-book-title">Title</div>
+          <div id="tag-author" class="tag-book-author">Author</div>
+          <div id="tag-barcode" class="tag-barcode"></div>
+          <div id="tag-isbn" class="tag-isbn-text">ISBN: 978-0000000000</div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="copy-tag-btn" class="btn btn-secondary">Copy Tag Text</button>
+          <button type="button" id="print-tag-btn" class="btn btn-primary">Print Label</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
